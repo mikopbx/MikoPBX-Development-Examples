@@ -24,6 +24,6 @@ declare(strict_types=1);
 // Prefix convention: module_example_agi_*. Every key present here must also
 // exist (with the same key name) in ru.php and in any other language file.
 return [
-    'mo_ModuleModuleExampleAgi'         => 'AGI dialplan example',
+    'BreadcrumbModuleExampleAgi'        => 'AGI dialplan example',
     'module_example_agi_Description'    => 'Demonstrates a PHP-AGI script invoked from a module-defined dialplan context.',
 ];

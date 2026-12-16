@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'repModuleExampleForm'                      => 'Модуль шаблон - %repesent%',
-    'mo_ModuleModuleExampleForm'                => 'Модуль шаблон',
+    'repModuleExampleForm'                      => 'Модуль шаблон - %represent%',
     'BreadcrumbModuleExampleForm'               => 'Шаблонный модуль',
     'SubHeaderModuleExampleForm'                => 'Пример для создания собственных модулей',
     'module_template_AddNewRecord'              => 'Добавить',
