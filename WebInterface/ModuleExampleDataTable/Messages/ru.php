@@ -1,0 +1,32 @@
+<?php
+return [
+    'repModuleExampleDataTable'                    => 'Пример DataTable - %represent%',
+    'BreadcrumbModuleExampleDataTable'             => 'Заблокированные номера',
+    'SubHeaderModuleExampleDataTable'              => 'Пример таблицы DataTable с серверной пагинацией через REST API v3',
+    'module_example_data_table_ColumnNumber'       => 'Номер',
+    'module_example_data_table_ColumnComment'      => 'Комментарий',
+    'module_example_data_table_ColumnCreatedAt'    => 'Добавлен',
+    'module_example_data_table_AddNewRecord'       => 'Заблокировать',
+    'module_example_data_table_SearchPlaceholder'  => 'Поиск по номеру или комментарию',
+    'module_example_data_table_Delete'             => 'Удалить',
+
+    // REST API v3 / OpenAPI
+    'rest_blocked_callers_GetList'                 => 'Список заблокированных номеров',
+    'rest_blocked_callers_GetListDesc'             => 'Возвращает одну страницу номеров с серверной пагинацией, поиском и сортировкой. Общее число строк после фильтра — в pagination.total.',
+    'rest_blocked_callers_GetRecord'               => 'Получить заблокированный номер',
+    'rest_blocked_callers_GetRecordDesc'           => 'Возвращает одну запись по числовому id.',
+    'rest_blocked_callers_Create'                  => 'Заблокировать номер',
+    'rest_blocked_callers_CreateDesc'              => 'Создаёт запись. Номер: необязательный «+» и 3–20 цифр, повтор номера даёт 409.',
+    'rest_blocked_callers_Update'                  => 'Заменить запись',
+    'rest_blocked_callers_UpdateDesc'              => 'Полная замена записи (PUT). Номер обязателен.',
+    'rest_blocked_callers_Patch'                   => 'Изменить запись частично',
+    'rest_blocked_callers_PatchDesc'               => 'Меняет только переданные поля (PATCH).',
+    'rest_blocked_callers_Delete'                  => 'Разблокировать номер',
+    'rest_blocked_callers_DeleteDesc'              => 'Удаляет запись по id.',
+    'rest_blocked_callers_GetDefault'              => 'Значения по умолчанию',
+    'rest_blocked_callers_GetDefaultDesc'          => 'Пустая запись для формы создания.',
+    'rest_param_blocked_callers_number'            => 'Номер: необязательный «+» и 3–20 цифр',
+    'rest_param_blocked_callers_comment'           => 'Причина блокировки, до 255 символов',
+    'rest_schema_blocked_callers_id'               => 'Идентификатор записи',
+    'rest_schema_blocked_callers_created_at'       => 'Дата добавления, Y-m-d H:i:s',
+];

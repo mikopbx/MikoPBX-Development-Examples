@@ -1,0 +1,7 @@
+#blocked-callers-table {
+    margin-top: 1em;
+}
+
+#blocked-callers-table td.number-cell {
+    font-family: monospace;
+}
