@@ -23,6 +23,6 @@ declare(strict_types=1);
 // Ключи перевода для демонстрационного модуля ModuleExampleCron.
 // Набор ключей обязан совпадать с en.php.
 return [
-    'mo_ModuleModuleExampleCron'      => 'Пример периодических задач (cron)',
+    'BreadcrumbModuleExampleCron'     => 'Пример периодических задач (cron)',
     'module_example_cron_Description' => 'Демонстрирует createCronTasks() и дедуплицированный воркер в режиме CHECK_BY_PID_NOT_ALERT, который по расписанию пишет метку времени в лог модуля.',
 ];

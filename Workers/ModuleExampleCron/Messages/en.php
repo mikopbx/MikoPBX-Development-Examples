@@ -21,10 +21,10 @@ declare(strict_types=1);
  */
 
 // Translation keys for the ModuleExampleCron demo module.
-// Prefix convention: module_example_cron_*. The 'mo_Module<UniqueID>' key is the
+// Prefix convention: module_example_cron_*. The 'Breadcrumb<UniqueID>' key is the
 // human-readable module name shown in the admin Modules list. Every key present
 // here must also exist (with the same key name) in ru.php.
 return [
-    'mo_ModuleModuleExampleCron'      => 'Scheduled work (cron) example',
+    'BreadcrumbModuleExampleCron'     => 'Scheduled work (cron) example',
     'module_example_cron_Description' => 'Demonstrates createCronTasks() and a deduplicated CHECK_BY_PID_NOT_ALERT worker that writes a timestamp to the module log on schedule.',
 ];

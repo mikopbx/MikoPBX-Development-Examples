@@ -3,8 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'repModuleExampleForm'                      => 'Module template - %repesent%',
-    'mo_ModuleModuleExampleForm'                => 'Module template',
+    'repModuleExampleForm'                      => 'Module template - %represent%',
     'BreadcrumbModuleExampleForm'               => 'Template module',
     'SubHeaderModuleExampleForm'                => 'Example for creating custom modules',
     'module_template_AddNewRecord'              => 'Add new',

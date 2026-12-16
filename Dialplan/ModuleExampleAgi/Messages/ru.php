@@ -23,6 +23,6 @@ declare(strict_types=1);
 // Ключи перевода для демонстрационного модуля ModuleExampleAgi.
 // Набор ключей обязан совпадать с en.php.
 return [
-    'mo_ModuleModuleExampleAgi'         => 'Пример AGI в диалплане',
+    'BreadcrumbModuleExampleAgi'        => 'Пример AGI в диалплане',
     'module_example_agi_Description'    => 'Демонстрирует вызов PHP-AGI скрипта из собственного контекста диалплана модуля.',
 ];
