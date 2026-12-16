@@ -14,6 +14,15 @@ External integration allows MikoPBX to communicate with:
 - Payment gateways
 - And more...
 
+## Available Examples
+
+### [ModuleExampleIntegration](ModuleExampleIntegration/README.md)
+Pattern 1 (outbound webhooks) end to end: a resident AMI worker supervised in
+`CHECK_BY_AMI` mode correlates channel legs into one call and delivers
+`call.started` / `call.ended` to a local JSON-lines file and an HTTP webhook
+with a hard time budget, URL allow-listing and secret redaction. Includes a
+`testWebhook` REST action and a phone-free check with Local channels.
+
 ## Integration Patterns
 
 ### Pattern 1: Outbound Webhooks
@@ -203,4 +212,4 @@ if ($this->config->get('test_mode')) {
 
 ---
 
-**Status**: Examples coming soon. Check back for updates!
+**Status**: ModuleExampleIntegration is available; the other examples above are planned.
