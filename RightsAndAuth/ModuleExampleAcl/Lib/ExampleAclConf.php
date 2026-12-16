@@ -38,8 +38,10 @@ use Phalcon\Acl\Role as AclRole;
  *
  * The module ships two admin-cabinet pages:
  *
- *   /module-example-acl/module-example-acl   "public" page — granted to one limited role
- *   /module-example-acl/secret-page          "secret" page — never granted to anybody
+ *   /admin-cabinet/module-example-acl/module-example-acl/index
+ *       "public" page — granted to one limited role (ModuleExampleAclController)
+ *   /admin-cabinet/module-example-acl/secret-page/index
+ *       "secret" page — never granted to anybody (SecretPageController)
  *
  * An administrator reaches both (the 'admins' role is allowed everything). A
  * limited role reaches only the first one, and even there it sees only its own
@@ -50,35 +52,41 @@ use Phalcon\Acl\Role as AclRole;
  * ---------------------------------------------------------------------------
  *
  * 1. The ACL starts from DENY.
- *    Core/src/Common/Providers/AclProvider.php:73 calls
+ *    AclProvider::register() (Core/src/Common/Providers/AclProvider.php) calls
  *    $acl->setDefaultAction(AclEnum::DENY). Two roles are registered before any
- *    module is consulted (AclProvider.php:76-81):
+ *    module is consulted:
  *      - 'admins' (AclProvider::ROLE_ADMINS)  -> allow('admins', '*', '*')
  *      - 'guests' (AclProvider::ROLE_GUESTS)  -> deny('guests', '*', '*')
  *    So a module never has to deny anything: not granting is denying. This
  *    class contains no deny() call at all, and the secret page stays closed.
  *
- * 2. The assembled ACL is CACHED (AclProvider.php:68-69 and :118, TTL 86400).
+ * 2. The assembled ACL is CACHED (managed cache, key AclProvider::CACHE_KEY, TTL 86400).
  *    A change to roles or rules does NOTHING until the cache is dropped with
- *    MikoPBX\Common\Providers\AclProvider::clearCache() (AclProvider.php:130).
+ *    MikoPBX\Common\Providers\AclProvider::clearCache().
  *    This is the single most common reason an ACL change "does not work". This
  *    module drops the cache in onAfterModuleEnable(), onAfterModuleDisable()
- *    and modelsEventChangeData() below.
+ *    and — synchronously, right after the settings are saved — in
+ *    applySettings(), called by SecretPageController::saveAction().
+ *    Do not rely on modelsEventChangeData() for this: it is delivered
+ *    asynchronously by WorkerModelsEvents, it is not sent at all for a freshly
+ *    inserted row (ModelsBase::processSettingsChanges() returns early when the
+ *    model has no snapshot), and in our test on MikoPBX 2026.3.40 it did not
+ *    arrive for an update of this module's settings either.
  *
  * 3. LOCALHOST IS AN ADMINISTRATOR — the ACL is not the only gate.
  *    SecurityPlugin::beforeDispatch() skips the ACL check entirely when
- *    isLocalHostRequest() is true (Core/src/AdminCabinet/Plugins/SecurityPlugin.php:128),
+ *    isLocalHostRequest() is true (Core/src/AdminCabinet/Plugins/SecurityPlugin.php),
  *    and isAllowedAction() falls back to ROLE_ADMINS for localhost when no role
- *    can be extracted from the JWT (SecurityPlugin.php:402-406).
- *    isLocalHostRequest() is literally $_SERVER['REMOTE_ADDR'] === '127.0.0.1'
- *    (SecurityPlugin.php:228). Consequences:
+ *    can be extracted from the JWT.
+ *    isLocalHostRequest() is literally $_SERVER['REMOTE_ADDR'] === '127.0.0.1'.
+ *    Consequences:
  *      - testing this example from a browser running ON the PBX shows both
  *        pages open and looks like a bug — test from another host;
  *      - a reverse proxy that does not preserve the client address turns every
  *        visitor into an administrator.
  *
  * 4. A few grants are added to EVERY role AFTER this hook returns and cannot be
- *    revoked from a module (AclProvider.php:89-116): the Errors controller
+ *    revoked from a module (AclProvider::register()): the Errors controller
  *    (show401/show404/show500), the Session controller
  *    (index/start/changeLanguage/end) and the stateless password helper
  *    endpoints /pbxcore/api/v3/passwords (generate/validate/checkDictionary).
@@ -86,12 +94,11 @@ use Phalcon\Acl\Role as AclRole;
  * 5. A role is inert until something mints a JWT carrying it.
  *    onAfterACLPrepared() can register any role name, but SecurityPlugin reads
  *    the role from the JWT (Bearer header, or the refreshToken cookie mapped
- *    through Redis — SecurityPlugin::extractRoleFromJwt(), lines 422-446). In a
+ *    through Redis — SecurityPlugin::extractRoleFromJwt()). In a
  *    stock system the component that mints those tokens with a non-admin role is
  *    ModuleUsersUI, whose role ids are Constants::MODULE_ROLE_PREFIX
  *    ('UsersUIRoleID') . <access group id>
- *    (Extensions/ModuleUsersUI/Lib/Constants.php:39 and
- *     Extensions/ModuleUsersUI/Lib/UsersUIACL.php:53).
+ *    (ModuleUsersUI: Lib/Constants.php and Lib/UsersUIACL.php::modify()).
  *    That is why this example grants rights to a ModuleUsersUI role id instead
  *    of inventing its own: an invented role would never appear in any token.
  *    A module that mints its own sessions implements the authenticateUser hook
@@ -113,32 +120,29 @@ class ExampleAclConf extends ConfigClass
      *
      * Copied deliberately instead of importing
      * Modules\ModuleUsersUI\Lib\Constants::MODULE_ROLE_PREFIX
-     * (Extensions/ModuleUsersUI/Lib/Constants.php:39): this module must not
+     * (ModuleUsersUI Lib/Constants.php): this module must not
      * fatal when ModuleUsersUI is absent. Keep it in sync with that constant.
      */
     public const string USERS_UI_ROLE_PREFIX = 'UsersUIRoleID';
 
     /** Stable markers that make the three demo notes re-findable (see seedDemoNotes()). */
-    public const string NOTE_PUBLIC = '[demo-public] ';
-    public const string NOTE_OWNED = '[demo-owned] ';
-    public const string NOTE_FOREIGN = '[demo-foreign] ';
-
-    /** An access group id nobody in the demo belongs to. */
-    public const string FOREIGN_GROUP_ID = '999999';
+    public const string NOTE_PUBLIC = '[demo-public]';
+    public const string NOTE_OWNED = '[demo-owned]';
+    public const string NOTE_SECRET = '[demo-secret]';
 
     /**
      * Adds this module's rules to the system ACL.
      *
-     * Declared in Core/src/Modules/Config/WebUIConfigInterface.php:80
-     * (constant ON_AFTER_ACL_LIST_PREPARED = 'onAfterACLPrepared', line 43),
-     * called from Core/src/Common/Providers/AclProvider.php:84-87 while the ACL
+     * Declared in Core/src/Modules/Config/WebUIConfigInterface.php
+     * (constant ON_AFTER_ACL_LIST_PREPARED = 'onAfterACLPrepared'),
+     * called from AclProvider::register() while the ACL
      * is being assembled — i.e. exactly once per cache generation.
      *
      * Three things worth copying from here:
      *
      *  a) A COMPONENT IS THE CONTROLLER CLASS NAME, not the URL.
      *     SecurityPlugin asks the ACL with $dispatcher->getHandlerClass()
-     *     (SecurityPlugin.php:66 and :129), so the component must be the FQCN.
+     *     (SecurityPlugin::beforeDispatch()), so the component must be the FQCN.
      *     Registering 'module-example-acl' or 'ModuleExampleAclController'
      *     produces a rule that is never consulted, and the page stays denied
      *     with no diagnostic anywhere.
@@ -149,7 +153,7 @@ class ExampleAclConf extends ConfigClass
      *  c) HOOK ORDER BETWEEN MODULES IS NOT SPECIFIED.
      *     PBXConfModulesProvider::hookModulesMethod() iterates the enabled
      *     modules in whatever order the DI service returns them
-     *     (Core/src/Common/Providers/PBXConfModulesProvider.php:100). This hook
+     *     (Core/src/Common/Providers/PBXConfModulesProvider.php). This hook
      *     may therefore run before ModuleUsersUI has registered the role we are
      *     granting to, and Phalcon's allow() throws on an unknown role. Hence
      *     the isRole() guard plus addRole() below.
@@ -170,7 +174,7 @@ class ExampleAclConf extends ConfigClass
 
         // Register the role if nobody did it yet (see note (c) above). The guard
         // makes BOTH orderings safe: if ModuleUsersUI ran first it already called
-        // addRole() for this exact id (UsersUIACL.php:67) and we must not repeat
+        // addRole() for this exact id (UsersUIACL::modify()) and we must not repeat
         // it; if it has not run yet, allow() below would throw on an unknown role.
         if (!$aclList->isRole($role)) {
             $aclList->addRole(new AclRole($role, 'ModuleExampleAcl limited role'));
@@ -189,14 +193,15 @@ class ExampleAclConf extends ConfigClass
         // write: writing one would be redundant, and it would not help anyway,
         // because a later hook could still allow() the same pair.
         $aclList->addComponent(new Component(SecretPageController::class), ['index', 'save']);
+        // (The settings form posts to SecretPageController::saveAction(), so the
+        // same default DENY protects writes, not just the page.)
     }
 
     /**
      * Contributes custom permission flags for the front-end.
      *
-     * Declared in Core/src/Modules/Config/WebUIConfigInterface.php:166
-     * (constant ON_GET_CONTROLLER_PERMISSIONS = 'onGetControllerPermissions',
-     * line 59) and called by Core/src/AdminCabinet/Controllers/AclController.php.
+     * Declared in Core/src/Modules/Config/WebUIConfigInterface.php
+     * (constant ON_GET_CONTROLLER_PERMISSIONS = 'onGetControllerPermissions') and called by Core/src/AdminCabinet/Controllers/AclController.php.
      * Whatever lands in $permissions is returned to JavaScript under
      * data.custom.
      *
@@ -228,8 +233,8 @@ class ExampleAclConf extends ConfigClass
     /**
      * Narrows CDR list queries for this module's roles.
      *
-     * Declared in Core/src/Modules/Config/CDRConfigInterface.php:53
-     * (constant APPLY_ACL_FILTERS_TO_CDR_QUERY, line 32) and called from
+     * Declared in Core/src/Modules/Config/CDRConfigInterface.php
+     * (constant APPLY_ACL_FILTERS_TO_CDR_QUERY) and called from
      * Core/src/PBXCoreREST/Lib/Cdr/GetListAction.php. $sessionContext is filled
      * from the caller's JWT and carries 'role', 'user_name', 'session_id'.
      *
@@ -284,11 +289,10 @@ class ExampleAclConf extends ConfigClass
      */
     public function onAfterModuleEnable(): void
     {
-        AclProvider::clearCache();
-
-        // Without demo rows the public page shows an empty table for every role
-        // and the row-level half of the example cannot be observed at all.
-        self::seedDemoNotes();
+        // Same work as after saving the settings: drop the cached ACL and seed
+        // the demo rows. Without them the public page shows an empty table for
+        // every role and the row-level half of the example cannot be observed.
+        self::applySettings();
     }
 
     /**
@@ -301,41 +305,33 @@ class ExampleAclConf extends ConfigClass
     }
 
     /**
-     * Reacts to database changes.
+     * Applies freshly saved settings: drops the cached ACL and re-points the
+     * demo notes at the chosen group.
      *
-     * Saving the settings form changes which role gets the public page, so the
-     * cached ACL has to go. This is what turns "save the form" into a working
-     * demo — otherwise the tester has to clear the cache by hand and rightly
-     * concludes that the hook does nothing.
-     *
-     * @param mixed $data Change event data: model, recordId, changedFields.
+     * Called synchronously by SecretPageController::saveAction() right after
+     * the settings row is saved, so the very next request is already checked
+     * against the new rules. See fact 2 in the class comment for why this is
+     * not done in modelsEventChangeData().
      */
-    public function modelsEventChangeData(mixed $data): void
+    public static function applySettings(): void
     {
-        if (($data['model'] ?? '') === ModuleExampleAcl::class) {
-            AclProvider::clearCache();
-
-            // Re-point the demo note that belongs to "the configured group" at
-            // whatever group the administrator has just chosen, so the tester
-            // sees a group-owned row instead of an empty table.
-            self::seedDemoNotes();
-        }
+        AclProvider::clearCache();
+        self::seedDemoNotes();
     }
 
     /**
      * Creates (or re-points) the three demo notes.
      *
-     * Idempotent: it is called from onAfterModuleEnable() and again whenever the
-     * settings row is saved. The three rows exist to make the row-level half of
+     * Idempotent: it runs from applySettings(), i.e. on enable and after every
+     * save of the settings. The three rows exist to make the row-level half of
      * the example visible:
      *
-     *   ''        — visible to everybody, including the limited role;
-     *   <groupId> — visible to the configured limited role and to administrators;
-     *   999999    — owned by a group nobody in this demo belongs to, so it is
-     *               visible to administrators only.
+     *   [demo-public]  owner ''        — every role that can open the page;
+     *   [demo-owned]   owner <groupId> — the configured limited role and admins;
+     *   [demo-secret]  owner '-1'      — administrators only.
      *
-     * ModuleExampleAclController::indexAction() is what enforces that split, with
-     * a bound query — the ACL says nothing about rows.
+     * ModuleExampleAclController::findVisibleNotes() is what enforces that split,
+     * with a bound query — the ACL says nothing about rows.
      */
     private static function seedDemoNotes(): void
     {
@@ -345,28 +341,40 @@ class ExampleAclConf extends ConfigClass
         $settings = ModuleExampleAcl::findFirst();
         $groupId = (string)($settings?->limited_group_id ?? '');
 
-        // Placeholder used until the administrator picks a real group, so the
-        // row still exists and the table is never empty.
-        $ownedGroupId = $groupId === '' ? '1' : $groupId;
+        // Until the administrator picks a group, the "owned" note belongs to
+        // nobody but administrators, so the table never leaks it.
+        $ownedGroupId = $groupId === '' ? ModuleExampleAclNote::OWNER_ADMINS_ONLY : $groupId;
 
         $rows = [
-            self::NOTE_PUBLIC => ['group' => '', 'text' => 'Public note: every role that can open this page sees it.'],
-            self::NOTE_OWNED => ['group' => $ownedGroupId, 'text' => 'Group note: only the configured limited role and administrators see it.'],
-            self::NOTE_FOREIGN => ['group' => self::FOREIGN_GROUP_ID, 'text' => 'Foreign note: owned by another access group, so the limited role never sees it.'],
+            self::NOTE_PUBLIC => [
+                'group' => ModuleExampleAclNote::OWNER_PUBLIC,
+                'text' => 'Public note: every role that can open this page sees it.',
+            ],
+            self::NOTE_OWNED => [
+                'group' => $ownedGroupId,
+                'text' => 'Group note: only the configured limited role and administrators see it.',
+            ],
+            self::NOTE_SECRET => [
+                'group' => ModuleExampleAclNote::OWNER_ADMINS_ONLY,
+                'text' => 'Secret note: administrators only, the limited role never sees it.',
+            ],
         ];
 
         foreach ($rows as $marker => $row) {
-            // Bound parameters, as everywhere else in this module. The column
-            // is bracket-escaped because PHQL tokenizes the leading "not" of
-            // note_text as the NOT keyword and then fails on "e_text".
+            // Bound parameters, as everywhere else in this module.
+            //
+            // The column MUST be bracket-escaped: without the brackets PHQL
+            // tokenizes the leading "not" of note_text as the NOT keyword and
+            // then fails on "e_text" — the module could not even be enabled
+            // (DevelopementDocs#12). Bracket every column name in conditions.
             $note = ModuleExampleAclNote::findFirst([
-                'conditions' => '[note_text] = :text:',
-                'bind' => ['text' => $marker . $row['text']],
+                'conditions' => '[note_text] LIKE :marker:',
+                'bind' => ['marker' => $marker . '%'],
             ]);
             if ($note === null) {
                 $note = new ModuleExampleAclNote();
-                $note->note_text = $marker . $row['text'];
             }
+            $note->note_text = $marker . ' ' . $row['text'];
             $note->access_group_id = $row['group'];
             $note->save();
         }
