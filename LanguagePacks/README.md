@@ -1,158 +1,57 @@
 # Language Pack Examples
 
-This directory will contain examples for creating translation modules for MikoPBX.
-
-## What are Language Packs?
-
-Language pack modules add support for additional languages in MikoPBX interface beyond the built-in translations.
-
-**Use cases**:
-- Add support for languages not included by default
-- Provide complete professional translations
-- Include localized voice prompts and sounds
-- Customize terminology for specific regions
-
-## Structure of a Language Pack Module
-
-A typical language pack module includes:
-
-```
-LanguagePackExample/
-├── module.json                    # Module metadata
-├── Messages/                      # Translation files
-│   ├── en.php                     # English (base)
-│   └── XX.php                     # Target language code
-├── Sounds/                        # Voice prompts (optional)
-│   └── XX-yy/                     # Language-region code
-│       ├── greeting.wav
-│       ├── voicemail.wav
-│       └── ...
-└── Lib/
-    └── LanguagePackExample.php    # Module implementation
-```
+How a MikoPBX module ships translations, and how the Core falls back to
+English when a language is not translated.
 
 ## Available Examples
 
-### Coming Soon: LanguagePackJapanese
-Complete example of a Japanese language pack with translations and voice prompts.
+### [ModuleExampleLangPack](ModuleExampleLangPack/)
 
-## How to Create a Language Pack
+A module with its own `Messages/` in **en, ru, de**, and **fr/es left
+untranslated on purpose** to show the fallback. One admin page shows:
 
-### Step 1: Prepare Translations
+- the menu caption and page heading taken from `Breadcrumb<ModuleUniqueID>`;
+- which locale file serves the page right now (own file or fallback to `en.php`);
+- a form whose validation message follows the interface language (JavaScript
+  rule and server check);
+- a yellow panel that always shows the raw key
+  `module_example_lang_pack_ThisKeyIsMissingOnPurpose`: what a missing key
+  looks like.
 
-1. Copy base English translations from MikoPBX Core
-2. Translate all strings to target language
-3. Create `Messages/XX.php` with translations
-4. Follow ISO 639-1 language codes (e.g., `ja`, `zh`, `ko`)
+It also ships a CLI self-check (`bin/check-translations.php`) that verifies all
+locales have the same keys and placeholders, and documents the two
+translation caches to clear after editing `Messages/` (Redis DB 4 and the
+`js/cache/localization-*.min.js` files).
 
-### Step 2: Add Voice Prompts (Optional)
+Start with its [README](ModuleExampleLangPack/README.md).
 
-1. Record professional voice prompts
-2. Convert to appropriate format (WAV, GSM, etc.)
-3. Organize in `Sounds/XX-yy/` directory
-4. Follow Asterisk sound file naming conventions
+## How module translations work, in short
 
-### Step 3: Create Module
-
-1. Use [ModuleTemplate](https://github.com/mikopbx/ModuleTemplate)
-2. Implement language registration hooks
-3. Handle installation/removal of files
-4. Add conflict prevention for duplicate packs
-
-### Step 4: Test
-
-1. Install module in MikoPBX
-2. Change system language in settings
-3. Verify all strings are translated
-4. Test voice prompts in calls
-
-## Supported Language Codes
-
-MikoPBX supports translations for:
-
-- `en` - English (default)
-- `ru` - Russian
-- `de` - German
-- `es` - Spanish
-- `fr` - French
-- `pt` - Portuguese
-- `it` - Italian
-- `ua` - Ukrainian
-- `pl` - Polish
-- `tr` - Turkish
-- `ja` - Japanese
-- `zh` - Chinese
-- `ko` - Korean
-- And many more...
-
-See full list in MikoPBX source: `src/Common/Messages/`
-
-## Voice Prompt Guidelines
-
-### File Format
-- **Sample Rate**: 8000 Hz (telephony standard)
-- **Channels**: Mono
-- **Format**: WAV (PCM 16-bit) or GSM
-
-### Naming Convention
-Follow Asterisk naming:
-- `digits/` - Number pronunciations
-- `letters/` - Letter pronunciations
-- `phonetic/` - Phonetic alphabet
-- Custom prompts - descriptive names
-
-### Quality Standards
-- Professional voice talent
-- Clear pronunciation
-- Consistent volume levels
-- No background noise
-- Natural intonation
-
-## Translation Guidelines
-
-### General Rules
-- ✅ Maintain consistent terminology
-- ✅ Keep string length similar to English (UI constraints)
-- ✅ Preserve placeholders like `%s`, `{variable}`
-- ✅ Use formal/informal tone appropriate for target language
-- ✅ Include cultural adaptations where needed
-
-### Technical Terms
-- Keep technical terms in English when appropriate
-- Translate UI labels and messages
-- Preserve HTML tags and formatting
-- Don't translate variable names or code
-
-## Module Metadata Example
-
-```json
-{
-  "moduleUniqueId": "LanguagePackJapanese",
-  "name": "Japanese Language Pack",
-  "description": "Complete Japanese translation with voice prompts",
-  "version": "1.0.0",
-  "language": "ja",
-  "developer": "Your Name",
-  "support_email": "support@example.com",
-  "min_pbx_version": "2024.2.0"
-}
 ```
+ModuleX/Messages/
+├── ru.php   source of truth: add and change keys here first
+├── en.php   fallback for every language without its own file; keep it complete
+├── de.php   … one file per language code
+```
+
+Each file `return`s a `key => string` array. On every request the Core merges,
+in this order: Core English, Core strings in the interface language,
+`en.php` of every module, `<lang>.php` of every module. A module without
+`<lang>.php` therefore shows its English strings; a key missing from `en.php`
+too is shown as the raw key.
+
+The language codes the Core accepts are listed in
+`LanguageProvider::AVAILABLE_LANGUAGES`
+(`src/Common/Providers/LanguageProvider.php` in the Core), e.g. `en`, `ru`,
+`de`, `es`, `fr`, `pt_BR`, `uk`, `zh_Hans`. A `Messages/<code>.php` with any
+other name is ignored.
+
+Large packs can split a language into a directory,
+`Messages/<lang>/*.php`; the Core loads the directory form first and the flat
+file otherwise.
 
 ## Related Documentation
 
-- [MikoPBX Translation System](https://github.com/mikopbx/DevelopementDocs)
-- [Asterisk Sound File Formats](https://docs.asterisk.org/Configuration/Dialplan/Sounds/)
-- [ISO 639-1 Language Codes](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes)
-
-## Contributing
-
-If you create a language pack, consider contributing it to MikoPBX:
-
-1. Ensure professional quality translations
-2. Include comprehensive voice prompts
-3. Test thoroughly with real users
-4. Submit to [MikoPBX Marketplace](https://marketplace.mikopbx.com/)
-
----
-
-**Coming Soon**: Full LanguagePackJapanese example with 600+ translated strings and professional voice prompts
+- [Translations in the module development guide](https://github.com/mikopbx/DevelopementDocs/blob/master/module-developement/translations.md)
+- [ModuleTemplate](https://github.com/mikopbx/ModuleTemplate): the starter module with the full locale set
+- `translations` skill in [mikopbx/agent-skills](https://github.com/mikopbx/agent-skills): the ru-first workflow for translating all locales
