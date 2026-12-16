@@ -1,0 +1,7 @@
+{
+  "developer": "MIKO",
+  "moduleUniqueID": "ModuleExampleAcl",
+  "support_email": "help@miko.ru",
+  "version": "%ModuleVersion%",
+  "min_pbx_version": "2026.1.1"
+}
