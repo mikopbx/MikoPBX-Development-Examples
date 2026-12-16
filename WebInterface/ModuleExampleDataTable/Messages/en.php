@@ -1,0 +1,32 @@
+<?php
+return [
+    'repModuleExampleDataTable'                    => 'DataTable example - %represent%',
+    'BreadcrumbModuleExampleDataTable'             => 'Blocked callers',
+    'SubHeaderModuleExampleDataTable'              => 'Example of a server-paginated DataTable backed by REST API v3',
+    'module_example_data_table_ColumnNumber'       => 'Number',
+    'module_example_data_table_ColumnComment'      => 'Comment',
+    'module_example_data_table_ColumnCreatedAt'    => 'Added',
+    'module_example_data_table_AddNewRecord'       => 'Block',
+    'module_example_data_table_SearchPlaceholder'  => 'Search by number or comment',
+    'module_example_data_table_Delete'             => 'Delete',
+
+    // REST API v3 / OpenAPI
+    'rest_blocked_callers_GetList'                 => 'List blocked callers',
+    'rest_blocked_callers_GetListDesc'             => 'Returns one page of numbers with server-side pagination, search and sorting. The filtered row count is in pagination.total.',
+    'rest_blocked_callers_GetRecord'               => 'Get a blocked caller',
+    'rest_blocked_callers_GetRecordDesc'           => 'Returns one record by numeric id.',
+    'rest_blocked_callers_Create'                  => 'Block a number',
+    'rest_blocked_callers_CreateDesc'              => 'Creates a record. Number: optional "+" and 3-20 digits; a duplicate number returns 409.',
+    'rest_blocked_callers_Update'                  => 'Replace a record',
+    'rest_blocked_callers_UpdateDesc'              => 'Full replacement (PUT). Number is required.',
+    'rest_blocked_callers_Patch'                   => 'Partially update a record',
+    'rest_blocked_callers_PatchDesc'               => 'Changes only the fields that are sent (PATCH).',
+    'rest_blocked_callers_Delete'                  => 'Unblock a number',
+    'rest_blocked_callers_DeleteDesc'              => 'Deletes a record by id.',
+    'rest_blocked_callers_GetDefault'              => 'Default values',
+    'rest_blocked_callers_GetDefaultDesc'          => 'An empty record for a create form.',
+    'rest_param_blocked_callers_number'            => 'Number: optional "+" and 3-20 digits',
+    'rest_param_blocked_callers_comment'           => 'Why the number is blocked, up to 255 characters',
+    'rest_schema_blocked_callers_id'               => 'Record id',
+    'rest_schema_blocked_callers_created_at'       => 'Date added, Y-m-d H:i:s',
+];

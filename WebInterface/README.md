@@ -38,6 +38,20 @@ Complete example demonstrating a custom module settings page.
 
 **Use when**: You need to add a settings/configuration page for your module
 
+### [ModuleExampleDataTable](ModuleExampleDataTable/) - Server-Paginated Grid
+**Status**: ✅ Reference example
+
+Admin page **Modules → Blocked callers** with a DataTables grid fed by the module's own REST API v3 `getList` endpoint.
+
+**Features**:
+- ✅ Server-side paging, search and sorting (`limit`/`offset`/`search`/`order`/`orderWay`)
+- ✅ 500 ms debounced search
+- ✅ JWT `Authorization: Bearer` on every grid request
+- ✅ CRUD over REST API v3 with the 7-phase save pattern
+- ✅ CLI seeder for demo rows
+
+**Use when**: Your module manages many rows and needs a list page
+
 ---
 
 ## Quick Start
@@ -104,7 +118,7 @@ const ModuleExampleForm = {
 → [ModuleExampleForm](ModuleExampleForm/) shows menu registration in `module.json`
 
 ### "I need a data table with CRUD operations"
-→ [ModuleExampleForm](ModuleExampleForm/) includes DataTable example
+→ [ModuleExampleDataTable](ModuleExampleDataTable/) - server-paginated grid on REST API v3
 
 ### "I want to add custom JavaScript/CSS"
 → [ModuleExampleForm](ModuleExampleForm/) demonstrates asset registration
