@@ -43,23 +43,25 @@ Used for REST API request processing:
 - **Persistence** - Optional disk backup
 - **Pub/Sub** - Event broadcasting
 
+## Available Examples
+
+### [ModuleExampleWorker](ModuleExampleWorker/)
+A Beanstalk queue worker that does not lose jobs:
+- `WorkerBase` worker registered with `getModuleWorkers()` (`CHECK_BY_BEANSTALK`), answers supervisor pings
+- Producer CLI (`bin/queue.php enqueue`) and inspection tools (`stats`, `poison`, `replay`, `purge`)
+- At-least-once delivery with an idempotent handler
+- Retries with exponential backoff; after 3 attempts the job goes to a durable `poison.jsonl`
+- Graceful `SIGTERM`: the current job is finished before the worker exits
+- Logs in `<logsDir>/ModuleExampleWorker/`
+- Core traps: `WorkerBeanstalkdTidyUp` empties buried/stale jobs, TTR limits queue lifetime, long jobs miss the 5 s ping
+
+### [ModuleExampleCron](ModuleExampleCron/)
+Periodic work two ways:
+- `createCronTasks()` crontab line through an idempotent starter
+- `CHECK_BY_PID_NOT_ALERT` worker registered with the supervisor
+- Deduplication by process title
+
 ## Coming Soon Examples
-
-### ModuleExampleWorker
-Basic worker implementation demonstrating:
-- Worker base class usage
-- Queue job processing
-- Error handling and retries
-- Logging and monitoring
-- Graceful shutdown
-
-### ModuleExampleCron
-Periodic task execution:
-- Scheduled job patterns
-- Cron-like scheduling
-- Task deduplication
-- Missed execution handling
-- Database cleanup tasks
 
 ### ModuleExampleQueue
 Advanced queue processing:
